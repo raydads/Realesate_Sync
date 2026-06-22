@@ -1,0 +1,23 @@
+# Session cookies — never commit, these are live logins
+auth/*.json
+
+# Downloaded property photos/zips — large binary, regenerated per run
+data/downloads/
+
+# Real property data — contains owner PII (names, emails, phone, address).
+# Keep a template instead; see properties.template.xlsx
+data/properties.xlsx
+data/floorplans/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Playwright
+/test-results/
+/playwright-report/
+
+# OS
+.DS_Store
