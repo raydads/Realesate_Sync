@@ -2,23 +2,14 @@
 Runs ONE property through the full workflow, step by step, writing status
 back to Excel after each step so failures are visible and resumable.
 """
-from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 from config.settings import (
     BOXDICE_LOGIN_URL, LEADINGAGENTS_LOGIN_URL,
     BOXDICE_STATE_FILE, LEADINGAGENTS_STATE_FILE,
-    DEFAULT_TIMEOUT_MS, HEADLESS, ROOT,
+    DEFAULT_TIMEOUT_MS, HEADLESS,
 )
 from src import boxdice, leadingagents, excel_io
-
-
-def _floor_plan_path(address: str) -> Path | None:
-    """Convention: drop floor plan PDFs in data/floorplans/<address>.pdf
-    ahead of a run. Returns None if not present (step gets skipped, logged)."""
-    safe_name = address.replace(" ", "_").replace(",", "")
-    candidate = ROOT / "data" / "floorplans" / f"{safe_name}.pdf"
-    return candidate if candidate.exists() else None
 
 
 def run_property(row: excel_io.PropertyRow) -> tuple[bool, str]:
@@ -71,14 +62,6 @@ def run_property(row: excel_io.PropertyRow) -> tuple[bool, str]:
             leadingagents.open_media_manage_photos(la_page)
             leadingagents.upload_all_photos(la_page, photos_dir)
             leadingagents.save_listing_and_continue(la_page)
-            excel_io.write_status(row.excel_row, "in_progress", step)
-
-            step = "leadingagents_floor_plan"
-            fp_path = _floor_plan_path(row.address)
-            if fp_path:
-                leadingagents.add_floor_plan(la_page, fp_path)
-            else:
-                excel_io.write_status(row.excel_row, "in_progress", f"{step}_SKIPPED_no_file_found")
             excel_io.write_status(row.excel_row, "in_progress", step)
 
             step = "leadingagents_marketing"

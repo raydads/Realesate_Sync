@@ -37,12 +37,6 @@ def save_listing_and_continue(page: Page):
     page.click("text=Save Listing & Continue")  # TODO-SELECTOR
 
 
-def add_floor_plan(page: Page, floor_plan_path: Path):
-    """Back on Edit → Media, drop in the floor plan file."""
-    page.click("text=Media")  # TODO-SELECTOR
-    page.set_input_files("input[data-type='floorplan']", str(floor_plan_path))  # TODO-SELECTOR
-
-
 def update_marketing(page: Page, description: str):
     """Go to Marketing tab (still within Edit Listing), paste the
     Box+Dice advertising copy, select Wifi as a building amenity."""

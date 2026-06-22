@@ -11,25 +11,37 @@ from config.settings import DOWNLOAD_DIR
 
 
 def search_property(page: Page, address: str):
-    """Box+Dice: search property by address, open it."""
-    page.click("text=Search")  # TODO-SELECTOR: search box trigger
-    page.fill("input[name='search']", address)  # TODO-SELECTOR
-    page.keyboard.press("Enter")
-    page.click(f"text={address}")  # TODO-SELECTOR: result row matching address
+    """
+    Box+Dice: search property by address (quick search overlay), click the
+    matching result under "Properties", which navigates to #properties/<id>.
+
+    Confirmed from real HTML: input[name='quick_search'], and results render
+    as <a href="#properties/4417">2 Kenneth Street, LONGUEVILLE</a> inside
+    .searched-properties-region.
+    """
+    page.click(".bd-nav-text:has-text('Search')")  # TODO-SELECTOR: confirm the element that OPENS the search overlay (only saw the overlay itself, not its trigger)
+    page.fill("input[name='quick_search']", address)
+    page.wait_for_selector(".searched-properties-region")  # results are debounced/async
+    page.click(f".searched-properties-region a:has-text('{address}')")
     page.wait_for_load_state("networkidle")
 
 
 def download_photos(page: Page, address: str) -> Path:
     """
-    Click the photo box on the property, select all, download zip,
-    unpack it into data/downloads/<address>/ and return that folder path
-    so leadingagents.upload_photos() can use it.
+    Confirmed from real HTML: clicking the property's main image (the
+    a.js-edit-images overlay) opens the Manage Photos modal. Inside it:
+    input.js-select-all checks every photo, which enables
+    button.js-download-selected (it's `disabled` until something is
+    selected) — clicking it triggers the zip download.
     """
-    page.click("[data-section='photos']")  # TODO-SELECTOR: photo box on property page
-    page.click("text=Select All")  # TODO-SELECTOR
+    page.click("a.js-edit-images")
+    page.wait_for_selector(".js-photos")  # modal content loaded
+
+    page.check("input.js-select-all")
+    page.wait_for_selector("button.js-download-selected:not([disabled])")
 
     with page.expect_download() as download_info:
-        page.click("text=Download")  # TODO-SELECTOR
+        page.click("button.js-download-selected")
     download = download_info.value
 
     safe_name = address.replace(" ", "_").replace(",", "")
@@ -45,11 +57,17 @@ def download_photos(page: Page, address: str) -> Path:
 
 
 def get_advertising_copy(page: Page) -> str:
-    """Scroll to advertising copy section, return the body text to paste
-    into Leading Agents' marketing description."""
-    page.click("text=Advertising Copy")  # TODO-SELECTOR
-    body_locator = page.locator(".advertising-copy-body")  # TODO-SELECTOR
-    return body_locator.inner_text()
+    """
+    Confirmed from real HTML: a.js-edit-copy is the edit (pencil) icon next
+    to the advertising copy block. Clicking it swaps the display into
+    textarea[name='copy_text'], which Box+Dice's data-binding
+    (bind-form-controls) populates with the existing copy — so reading its
+    value after clicking edit gives us the current text without needing to
+    parse the pre-edit display markup at all.
+    """
+    page.click("a.js-edit-copy")
+    page.wait_for_selector("textarea[name='copy_text']")
+    return page.input_value("textarea[name='copy_text']")
 
 
 def get_sale_details(page: Page) -> dict:
